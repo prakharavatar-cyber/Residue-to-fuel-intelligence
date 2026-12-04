@@ -1,0 +1,9 @@
+{
+  "name": "residue-to-fuel-intelligence-web",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Browser simulation of the Residue-to-Fuel Intelligence business model with a Claude advisor",
+  "scripts": { "start": "node server.js", "test": "node engine.test.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

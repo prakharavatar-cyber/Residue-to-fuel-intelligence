@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: residue-to-fuel
+    runtime: docker
+    rootDir: web
+    healthCheckPath: /api/health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Residue-to-Fuel Simulator</title>
+<meta name="description" content="Browser simulation of the Residue-to-Fuel Intelligence business model: plant savings, company economics and a Claude advisor.">
+<meta name="theme-color" content="#0f3d33"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="d1.css">
+</head>
+<body>
+<nav id="nav"><button data-d="d1" class="on">💧<span>1 · Moisture</span></button><button data-d="d2">₹<span>2 · Business</span></button><button data-d="d4">📄<span>Proposal</span></button><button data-d="d3">⚙<span>Backend</span></button>
+<button id="install" class="primary hidden">⬇ Install</button><label class="cmp">Compute <select id="cmp"><option value="server">Server</option><option value="browser">Browser</option></select></label></nav>
+<section id="d1"><div class="hero"><div class="drop"><canvas id="c_drop" width="150" height="180"></canvas></div><div><h1>How wet is the sawdust?</h1>
+<p>Moisture is never measured at your gate, so we infer it from what you bought and what you sold: <b>w = 1 − y·(1−m<sub>p</sub>)/(1−L)</b>. Start with your real ledger, then stress-test with simulated data.</p>
+<div class="steps"><span id="st1" class="on">① Real ledger</span><span id="st2">② Simulated data</span><span id="st3">③ Cost</span></div></div></div>
+<div class="card ctl"><div class="seg" id="src"><button data-v="real" class="on">Your real ledger</button><button data-v="sim">Simulated</button><button data-v="csv">My CSV</button></div>
+<div class="g3"><div><label>Alert if moisture above <span class="v" id="o_thr"></span></label><input type="range" id="thr" min="15" max="40" value="25"></div>
+<div><label>Dry-matter loss L <span class="v" id="o_loss"></span></label><input type="range" id="loss" min="1" max="12" value="5"></div>
+<div><label>Pellet moisture m<sub>p</sub> <span class="v" id="o_mp"></span></label><input type="range" id="mp" min="6" max="12" value="9"></div></div>
+<div id="simBox" class="g3 hidden"><div><label>True mean moisture <span class="v" id="o_smean"></span></label><input type="range" id="smean" min="12" max="38" value="23"></div>
+<div><label>Seasonal swing ± <span class="v" id="o_samp"></span></label><input type="range" id="samp" min="0" max="10" value="4"></div>
+<div><label>Ledger noise <span class="v" id="o_snoise"></span></label><input type="range" id="snoise" min="0" max="25" value="8"></div>
+<div><label>Months of data <span class="v" id="o_smon"></span></label><input type="range" id="smon" min="6" max="36" value="12"></div>
+<div><button id="reseed">🎲 New random ledger</button></div></div>
+<div id="csvBox" class="hidden"><label>Paste: month,purchases_kg,sales_kg (YYYY-MM)</label><textarea id="csv" rows="4"></textarea><button class="primary" id="csvGo">Analyse</button></div></div>
+<div class="kpis" id="k1"></div>
+<div class="grid2"><div class="card"><h2>Moisture by month</h2><p class="sub">Mean and 90% band (rolling 3 months, so stock timing evens out)<span id="truthNote"></span></p><canvas id="c_m1"></canvas></div>
+<div class="card"><h2>Probability moisture is too high</h2><p class="sub">P(moisture > <span id="thr2"></span>) each month. Bars past 50% mean: act before pressing.</p><canvas id="c_m2"></canvas></div></div>
+<div class="grid2"><div class="card"><h2>Annual moisture: how sure are we?</h2><p class="sub">Spread comes from unknown loss, pellet moisture and ledger noise.</p><canvas id="c_m3"></canvas></div>
+<div class="card"><h2>Formula, with your numbers</h2><div id="formula"></div><h2 style="margin-top:12px">Next 6 months</h2><table id="fc"></table></div></div>
+<div class="card next" id="nextCard"></div></section>
+<section id="d4" class="hidden"><div class="card noprint ctl"><h2>Client proposal</h2><p class="sub">Fill in the client, pick a savings case, then save a PDF or share. Numbers come live from both dashboards.</p>
+<div class="g3"><div><label>Client</label><input type="text" id="pc" placeholder="e.g. Sharma Biomass Pvt Ltd"></div><div><label>Plant location</label><input type="text" id="pl" placeholder="e.g. Indore, MP"></div>
+<div><label>Savings case</label><div class="seg" id="case"><button data-v="low">Cautious</button><button data-v="mean" class="on">Expected</button><button data-v="high">Strong</button></div></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="primary" id="pdf">🖨 Save as PDF</button><button id="shr">📤 Share summary</button><button id="pitch">✨ Ask Claude to write the pitch</button></div></div>
+<div id="prop"></div></section>
+<section id="d3" class="hidden"><div class="card"><h2>Backend, live</h2><p class="sub">The browser calls this server. Your Anthropic key lives only in the server environment; the page never sees it.</p><div class="kpis" id="k3"></div>
+<pre class="arch">Phone/browser ──▶ /api/infer (Node runs the moisture model)
+              ──▶ /api/messages (Node adds ANTHROPIC_API_KEY ──▶ api.anthropic.com)
+              ◀── JSON</pre><button class="primary" id="ping">Run inference on server now</button><pre id="pingOut" class="out"></pre></div>
+<div class="card"><h2>Request log</h2><table id="logT"></table></div></section>
+<div id="d2"><header>
+  <h1>Residue-to-Fuel Intelligence: business-model simulator</h1>
+  <p>Upgrade a biomass pellet plant with a sawdust moisture predictor, then advise it on its own data. Change the assumptions and see what the plant saves and what the advisory company earns. Runs entirely in your browser.</p>
+  <div class="flow"><span><b>1</b> Diagnose · month 0–1</span><span><b>2</b> Upgrade · shadow mode · month 1–3</span><span><b>3</b> Advise · live from month 4</span></div>
+</header>
+
+<div class="wrap">
+<aside id="controls">
+  <h3>Playbook</h3>
+  <div class="seg" id="scenario"><button data-v="deck" class="on">Second pass only</button><button data-v="full">All levers</button></div>
+  <div class="chk"><input type="checkbox" id="lv_second_pass" checked><span>Second-pass rule</span></div>
+  <div class="chk"><input type="checkbox" id="lv_price"><span>Pay by dry tonne</span></div>
+  <div class="chk"><input type="checkbox" id="lv_stock"><span>Lean stocking</span></div>
+  <div class="chk"><input type="checkbox" id="lv_grading"><span>Grade pricing (A/B/C)</span></div>
+
+  <h3>Plant</h3>
+  <label>Average feed moisture <span class="v" id="o_moist"></span></label><input type="range" id="moist" min="10" max="38" step="1" value="23">
+  <label>Lot-to-lot moisture spread (pts) <span class="v" id="o_sd"></span></label><input type="range" id="sd" min="1" max="10" step="0.5" value="4">
+  <label>Savings start in month <span class="v" id="o_live"></span></label><input type="range" id="live" min="1" max="9" step="1" value="4">
+  <label>Pellet price (₹/kg) <span class="v" id="o_pp"></span></label><input type="range" id="pp" min="5" max="12" step="0.25" value="8">
+  <label>Sawdust price (₹/kg) <span class="v" id="o_rp"></span></label><input type="range" id="rp" min="1.5" max="6" step="0.25" value="3.5">
+
+  <h3>Company</h3>
+  <label>Savings share <span class="v" id="o_share"></span></label><input type="range" id="share" min="0" max="50" step="5" value="25">
+  <label>Subscription (₹/plant/month) <span class="v" id="o_sub"></span></label><input type="range" id="sub" min="0" max="10000" step="500" value="2000">
+  <label>Diagnostic fee (₹) <span class="v" id="o_diag"></span></label><input type="range" id="diag" min="0" max="100000" step="5000" value="25000">
+  <label>New plants / month at scale <span class="v" id="o_acq"></span></label><input type="range" id="acq" min="0.5" max="4" step="0.5" value="2">
+
+  <h3>Simulation</h3>
+  <label>Runs</label><select id="runs"><option>200</option><option selected>500</option><option>1000</option><option>2000</option></select>
+  <label>Random seed</label><input type="number" id="seed" value="0" min="0">
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="run" style="flex:1">Run simulation</button><button id="reset">Reset</button></div>
+  <div class="note">Prices, fees and lever sizes are assumptions. Replace them with pilot invoices.</div>
+</aside>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs">
+    <button data-t="cost" class="on">Cost from moisture</button><button data-t="plant">Plant savings</button><button data-t="company">Company economics</button>
+    <button data-t="margin">Moisture &amp; margin</button><button data-t="deck">Check vs deck</button><button data-t="ai">AI advisor</button>
+  </div>
+
+  <section id="t-cost"><div class="card"><h2>Moisture found → what it costs</h2><p class="sub">Uses the moisture result from Dashboard 1 and the prices in the sidebar.</p><div class="kpis" id="k2"></div></div>
+    <div class="grid2"><div class="card"><h2>Cost of one tonne of pellets</h2><p class="sub">₹/t by feed moisture. The line marks your inferred moisture.</p><canvas id="c_cost"></canvas></div>
+    <div class="card"><h2>Margin per tonne: spread</h2><p class="sub">Each moisture draw priced through the mass balance (₹/t).</p><canvas id="c_mh"></canvas></div></div></section>
+  <section id="t-plant" class="hidden">
+    <div class="grid2">
+      <div class="card"><h2>Where the savings come from</h2><p class="sub">₹ lakh per plant-year, once live</p><canvas id="c_levers"></canvas></div>
+      <div class="card"><h2>Spread of outcomes</h2><p class="sub">Savings per plant-year across simulated years (₹ lakh)</p><canvas id="c_hist"></canvas></div>
+    </div>
+    <div class="card"><h2>Monthly savings through the engagement</h2><p class="sub">Months 1–3 run in shadow mode: predictions are logged beside the manager's own calls, so no savings are claimed.</p><canvas id="c_month"></canvas></div>
+  </section>
+
+  <section id="t-company" class="hidden">
+    <div class="card"><h2>Cumulative cash of the advisory company</h2><p class="sub">Mean and 5–95% band, ₹ lakh, 36 months</p><canvas id="c_cash"></canvas></div>
+    <div class="grid2">
+      <div class="card"><h2>Revenue by stream</h2><p class="sub">₹ lakh per month (mean)</p><canvas id="c_rev"></canvas></div>
+      <div class="card"><h2>Plants served</h2><p class="sub">Active plants after renewals</p><canvas id="c_plants"></canvas></div>
+    </div>
+    <div class="card"><h2>Summary</h2><table id="t_company"></table></div>
+  </section>
+
+  <section id="t-margin" class="hidden">
+    <div class="card"><h2>Margin per tonne of pellets vs feed moisture</h2><p class="sub">At current prices. The margin turns negative near <b id="be"></b> feed moisture.</p><canvas id="c_margin"></canvas></div>
+    <div class="card"><h2>Highest sawdust price that still breaks even</h2><table id="t_price"></table></div>
+  </section>
+
+  <section id="t-deck" class="hidden">
+    <div class="card"><h2>Model vs the business-model deck</h2><p class="sub">Figures stated in the deck next to what this model computes with default prices.</p><table id="t_deck"></table>
+    <div class="note">Margin at 30% moisture differs most (−₹74 vs −₹114); the break-even point matches. See docs/BUSINESS_MODEL.md.</div></div>
+  </section>
+
+  <section id="t-ai" class="hidden">
+    <div class="card">
+      <h2>AI advisor (Claude)</h2>
+      <p class="sub">Ask about the current simulation. Claude sees your inputs and results, and is told which numbers are assumptions.</p>
+      <div class="grid2">
+        <div><label>Connection</label>
+          <div class="seg" id="mode"><button data-v="proxy">Server key</button><button data-v="direct" class="on">My API key</button></div>
+          <div class="note" id="modeNote"></div></div>
+        <div><label>Model</label><input type="text" id="model" value="claude-sonnet-5-5" autocomplete="off"></div>
+      </div>
+      <div id="keyBox"><label>Anthropic API key</label>
+        <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+        <div class="chk"><input type="checkbox" id="remember"><span>Remember for this browser tab only</span></div>
+        <div class="warnbox">Your key is sent only to api.anthropic.com from this page and is not stored on any server here. Anyone with access to this browser could read it, so for a shared or public deployment use the server-key mode (<code>node server.js</code> with a <code>.env</code> file) instead.</div></div>
+      <div class="chips" id="chips"></div>
+      <div class="chat" id="chat"></div>
+      <div class="row" style="margin-top:8px"><textarea id="q" rows="2" placeholder="Ask about this simulation…"></textarea><button class="primary" id="send">Ask</button></div>
+    </div>
+  </section>
+</main>
+</div></div>
+<script src="engine.js"></script><script src="moisture.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script><script src="d1.js"></script><script src="consult.js"></script>
+</body>
+</html>

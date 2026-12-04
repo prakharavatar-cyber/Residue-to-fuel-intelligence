@@ -1,0 +1,5 @@
+policy,mean_annual_profit_rs,p05_annual_profit_rs,p95_annual_profit_rs,prob_loss,mean_pellets_tonnes_per_year,reject_rate
+Accept all,3057311.259,2858538.609,3243391.789,0.0,3086.549,0.0
+Reject > 35% moisture,3044813.046,2841996.795,3232559.837,0.0,3041.472,0.018
+Reject > 30% moisture,2730438.403,2489124.041,2961609.022,0.0,2780.601,0.113
+"Accept all, pay by moisture",5181354.921,5056077.532,5299507.121,0.0,3086.549,0.0

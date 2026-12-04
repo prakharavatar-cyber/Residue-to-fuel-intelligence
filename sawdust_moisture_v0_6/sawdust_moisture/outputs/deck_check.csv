@@ -1,0 +1,18 @@
+item,model,deck,unit,diff_pct
+Margin per tonne pellets at 10% moisture,2322.56,2355.0,Rs/t,-1.4
+Margin per tonne pellets at 23% moisture,949.95,980.0,Rs/t,-3.1
+Margin per tonne pellets at 30% moisture,-74.0,-114.0,Rs/t,35.1
+Max raw price at 10% moisture,5.68,5.71,Rs/kg,-0.5
+Max raw price at 23% moisture,4.26,4.29,Rs/kg,-0.6
+Max raw price at 27% moisture,3.8,3.73,Rs/kg,1.8
+Max raw price at 40% moisture,2.28,2.23,Rs/kg,2.1
+Raw feed per tonne of pellets at 23.8%,1257.08,1257.0,kg,0.0
+Water to evaporate at 23.8%,168.56,169.0,kg,-0.3
+Moisture where pellet margin turns negative,29.54,29.5,%,0.1
+Second-pass saving at 23% moisture,162.97,163.0,Rs/t pellets,-0.0
+"Annual second-pass lever, all tonnes",495779.97,500000.0,Rs,-0.8
+Plant keeps at 25% savings share,371834.98,370000.0,Rs,0.5
+Company earns at 25% savings share,123944.99,120000.0,Rs,3.3
+"Margin swing, pellet price +/-25%",4000.0,4000.0,Rs/t,0.0
+"Margin swing, sawdust price +/-25%",2177.03,2200.0,Rs/t,-1.0
+"CO2e avoided per 1,000 t biomass",1395.0,1400.0,t CO2e,-0.4
